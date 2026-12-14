@@ -2,7 +2,7 @@
 
 Servidor propio armado con una notebook vieja, para practicar administración de sistemas, redes y seguridad **fuera de producción**. La idea: todo lo que después aplico en el [servidor de producción](https://github.com/rami-fresia/production-vps-infrastructure) lo pruebo primero acá, donde equivocarse no le corta el servicio a nadie.
 
-> **Estado:** en construcción. El servidor ya corre Linux y lo uso todos los días por SSH. Los servicios del roadmap se van documentando a medida que los monto.
+> **Estado:** en construcción. Ya corre Ubuntu Server con Docker y Tailscale, y lo uso todos los días por SSH. Los servicios del roadmap se van documentando a medida que los monto.
 
 ---
 
@@ -16,7 +16,9 @@ Servidor propio armado con una notebook vieja, para practicar administración de
 | Disco | HDD 500 GB |
 | Red | Wi-Fi (no tiene puerto Ethernet) |
 | Energía | Batería agotada: funciona siempre enchufada |
-| Sistema | Linux, solo como servidor (sin Windows) |
+| Sistema | Ubuntu Server (sin entorno gráfico ni Windows) |
+| Contenedores | Docker |
+| Acceso remoto | Tailscale (VPN mesh, sin abrir puertos) |
 
 **Por qué una notebook vieja y no un VPS en la nube:** intenté con el plan gratuito de Oracle Cloud y lo rechazaron por el tipo de tarjeta, y un VPS pago me sobraba para practicar. Una máquina propia es gratis y, además, obliga a resolver cosas que un proveedor de nube te da resueltas: energía, red, acceso remoto y hardware limitado.
 
@@ -30,13 +32,14 @@ Servidor propio armado con una notebook vieja, para practicar administración de
 
 ```mermaid
 flowchart LR
-    PC["PC / notebook / celular<br/>(Termius)"] -->|"SSH · red local"| HL["Homelab<br/>Linux"]
+    PC["Mis dispositivos<br/>(Termius)"] -->|"SSH por Tailscale<br/>(sin abrir puertos)"| HL["Homelab<br/>Ubuntu Server"]
     HL --> CC["Claude Code<br/>desarrollo"]
-    HL --> PR["Proyectos personales"]
+    HL --> DK["Docker<br/>servicios"]
     HL -.->|"próximo: monitoreo externo"| VPS["VPS de producción"]
 ```
 
-- **Acceso por SSH** desde Termius, en la red local.
+- **Acceso por SSH a través de Tailscale.** Tailscale arma una red privada cifrada (WireGuard) entre mis dispositivos, así llego al servidor desde cualquier lado **sin abrir ni un puerto en el router de casa**. Cumple la regla 1 sin resignar acceso remoto.
+- **Servicios en Docker:** cada servicio que pruebo corre en su propio contenedor, igual que en producción. Se levanta, se rompe y se borra sin ensuciar el sistema.
 - **Entorno de desarrollo:** trabajo mis proyectos personales directamente en el servidor con Claude Code (por ejemplo, un dashboard de finanzas personales).
 - **Separado del trabajo:** antes usaba el servidor de producción para proyectos propios; los saqué de ahí y ahora todo lo personal vive acá.
 
@@ -44,12 +47,14 @@ flowchart LR
 
 | # | Proyecto | Para qué | Estado |
 |---|----------|----------|--------|
-| 1 | Servidor Linux con acceso por SSH | Base de todo lo demás | ✅ Funcionando |
-| 2 | **NOC con Uptime Kuma** | Monitorear **desde afuera** el VPS de producción: que n8n y Supabase respondan por HTTPS, que el puerto SSH esté vivo y que los certificados no estén por vencer, con alertas. Hoy el VPS solo tiene monitoreo interno (Netdata), que no avisa si se cae el servidor entero | ⏳ Próximo |
-| 3 | Hardening de SSH | Practicar usuario con `sudo`, acceso solo por clave, `PermitRootLogin no` y fail2ban antes de aplicarlo en producción | Pendiente |
-| 4 | Zabbix | Monitoreo con métricas e historial, como en un NOC real | Pendiente |
-| 5 | Acceso remoto con Tailscale | Llegar al homelab desde afuera de casa **sin abrir puertos en el router** (respeta la regla 1) | Pendiente |
-| 6 | Backups del homelab | Respaldo de los proyectos que viven acá | Pendiente |
+| 1 | Ubuntu Server + SSH | Base de todo lo demás | ✅ Funcionando |
+| 2 | Docker | Correr servicios aislados, igual que en producción | ✅ Funcionando |
+| 3 | Acceso remoto con Tailscale | Llegar al homelab desde afuera de casa sin abrir puertos en el router | ✅ Funcionando |
+| 4 | **NOC con Uptime Kuma** | Monitorear **desde afuera** el VPS de producción: que n8n y Supabase respondan por HTTPS, que el puerto SSH esté vivo y que los certificados no estén por vencer, con alertas. Hoy el VPS solo tiene monitoreo interno (Netdata), que no avisa si se cae el servidor entero | ⏳ Próximo |
+| 5 | Hardening de SSH | Practicar usuario con `sudo`, acceso solo por clave, `PermitRootLogin no` y fail2ban antes de aplicarlo en producción | Pendiente |
+| 6 | Zabbix | Monitoreo con métricas e historial, como en un NOC real | Pendiente |
+| 7 | DNS propio | Resolver nombres y filtrar publicidad **solo para mis dispositivos**, a través de Tailscale, sin tocar el DNS del router (respeta la regla 1) | Pendiente |
+| 8 | Backups del homelab | Respaldo de los proyectos que viven acá | Pendiente |
 
 Monitorear producción desde el homelab cumple la regla 1: Uptime Kuma solo hace **consultas salientes** hacia el VPS, así que no hay que abrir nada en la red de la casa.
 
